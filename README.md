@@ -6,7 +6,14 @@
 
 📖 **[Full Documentation & Examples](https://patrick-morrison.github.io/belowjs/)**
 
-> **Current Version:** `1.8.0` - 3D Tiles VR performance, automatic headset/PCVR profiles, model comparison controls, and offline asset-path support.
+> **This is the Southern Ocean Exploration fork of BelowJS.** It is BelowJS [1.9.1](https://github.com/patrick-morrison/belowjs) by Patrick Morrison, plus two VR features we use on [3dwrecks.southernoceanexploration.com](https://3dwrecks.southernoceanexploration.com):
+>
+> - **[Standing on the seabed in passthrough](#standing-on-the-seabed-in-passthrough-experimental)**: on headsets with passthrough, landing on the sand shows your real room with the wreck around you at full scale.
+> - **[The sea surface and a dive boat](#the-sea-surface-and-a-dive-boat-vr)**: swim all the way up in VR and you break the surface beside a dive boat on its shot line.
+>
+> Both are off by default, so the fork behaves exactly like BelowJS 1.9.1 until you turn them on. See [Using this fork](#using-this-fork) to load it. Everything else in this README and the linked documentation is upstream BelowJS.
+
+> **Current Version:** `1.9.1` - Quest AR session recovery plus the v1.9 measurement calibration, VR endpoint deletion, and integration events.
 
 **Dive Shipwrecks in Virtual Reality**
 
@@ -20,9 +27,35 @@ Virtual reality and desktop modes are tightly integrated with a measurement syst
 
 BelowJS can be deployed statically or as part of a system. A simple GitHub page can share optimised models for free, and will last forever with little maintenance. Conversely, it can power dynamic systems like BelowVR, which lets teams virtually dive together.
 
-Sensible defaults make your work look beautiful. We have tools to help you optimise, scale and annotate them.
+Sensible defaults make your work look beautiful. The drag-and-drop viewer helps you inspect, measure and correct model scale before building your own viewer.
 
 The code is yours, as long as you share what you do with it.
+
+## Using this fork
+
+The fork isn't on npm (the `belowjs` package there is upstream). Load it from GitHub instead, pinned to a release tag:
+
+```html
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/+esm",
+        "belowjs": "https://cdn.jsdelivr.net/gh/abeachsomewhere123/belowjs@v1.9.1-soe.1/dist/belowjs.js"
+    }
+}
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/abeachsomewhere123/belowjs@v1.9.1-soe.1/dist/belowjs.css">
+```
+
+or with npm:
+
+```bash
+npm install github:abeachsomewhere123/belowjs#v1.9.1-soe.1 three
+```
+
+The package name is still `belowjs`, so `import { ModelViewer } from 'belowjs'` works unchanged, and you can switch back to upstream by changing the URL or version.
+
+Fork releases are named after the upstream version they're based on (`1.9.1-soe.1` is the first fork release on 1.9.1) and are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick Start
 
@@ -60,11 +93,11 @@ This gives you a complete VR-ready 3D viewer with dive lighting, measurement too
     {
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/+esm",
-            "belowjs": "https://cdn.jsdelivr.net/npm/belowjs@1.8.0/dist/belowjs.js"
+            "belowjs": "https://cdn.jsdelivr.net/npm/belowjs@1.9.1/dist/belowjs.js"
         }
     }
     </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/belowjs@1.8.0/dist/belowjs.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/belowjs@1.9.1/dist/belowjs.css">
     <style>
         body, html { margin: 0; padding: 0; overflow: hidden; }
     </style>
@@ -108,14 +141,14 @@ npm install && npm run build
 ```
 
 - `npm run dev` — Full-featured viewer with model selection and all systems enabled
-- `npm run dev:dragdrop` — File loader with drag-and-drop GLB support and custom UI elements
+- `npm run dev:dragdrop` — Load a GLB, check measurements and correct its scale
 - `npm run dev:embed` — Lightweight viewer designed for iframe embedding
 - `npm run dev:tileset` — 3D Tiles streaming example for large datasets
 
 ### Live Examples
 
 - [Basic Viewer](https://patrick-morrison.github.io/belowjs/examples/basic/) — Full-featured multi-model viewer
-- [Drag & Drop](https://patrick-morrison.github.io/belowjs/examples/dragdrop/) — File loader with custom UI; recommended path for Meta Quest Link desktop streaming
+- [Drag & Drop](https://patrick-morrison.github.io/belowjs/examples/dragdrop/) — Load a GLB, check measurements and correct its scale
 - [Embed Viewer](https://patrick-morrison.github.io/belowjs/examples/embed/) — Lightweight iframe-ready viewer
 - [Tileset Viewer](https://patrick-morrison.github.io/belowjs/examples/tileset/) — 3D Tiles streaming example
 
@@ -183,6 +216,18 @@ new ModelViewer('#container', {
 });
 ```
 
+### Correcting Model Scale
+
+In the [drag-and-drop viewer](https://patrick-morrison.github.io/belowjs/examples/dragdrop/), make a measurement across a known distance, then right-click its measurement box on desktop or long press it on mobile. Enter the correct distance and BelowJS will rescale the model around its original origin. The applied scale is shown so you can use the same factor when preparing the final model.
+
+Scale correction is enabled by default. Disable it for a viewer with:
+
+```javascript
+new ModelViewer('#container', {
+  enableMeasurementScaleCalibration: false
+});
+```
+
 ### With Camera Positioning and All Features
 ```javascript
 new ModelViewer(document.body, {
@@ -234,6 +279,25 @@ The Enter VR button then starts an `immersive-ar` session where the headset supp
 
 By default your real floor becomes the sand, so you see the wreck from your own eye height. Set `passthroughEyeHeight` (for example `2`) to see from a fixed height above the sand instead, whatever your height or whether you are seated. The room's floor then sits that much higher or lower than the sand.
 
+### The Sea Surface and a Dive Boat (VR)
+A small Easter egg for VR. Give the depth of the seabed in metres, and a viewer who swims all the way up breaks the surface: open water to the horizon, sky, and a dive boat flying the blue and white dive flag on its shot line above the wreck. From below, the surface is a bright rippled ceiling with Snell's window overhead.
+
+```javascript
+new ModelViewer('#container', {
+  models: { /* ... */ },
+  enableVR: true,
+  viewerConfig: {
+    vr: {
+      surfaceDepth: 47,   // seabed depth (m); null (the default) leaves it off
+      surfaceBoat: true,  // show the boat and its shot line
+      seabedHeight: null  // or a fixed sand height; default fits it from the scan
+    }
+  }
+});
+```
+
+The surface sits `surfaceDepth` above the sand round the edge of the scan, so the model should be at real scale with the sand roughly level. It can also be turned on later with `belowViewer.setSurfaceDepth(47)`. The viewer fires `vr-surface-change` with `{ above }` as you cross it, and `belowViewer.isAboveSurface()` reports the current state. It only appears in VR: desktop, mobile and tabletop AR are unchanged, and a page's own fog and backdrop are left as they are.
+
 ### 3D Tiles (Experimental)
 BelowJS can stream 3D Tiles datasets for large environments. Tilesets still require a `tileset.json` root plus streamed tile content hosted alongside it. Point a model at the `tileset.json` and set `type: 'tileset'`:
 
@@ -281,5 +345,7 @@ GPL-3.0-or-later — See [LICENSE](LICENSE) file.
 ---
 
 Created by [Patrick Morrison](https://padmorrison.com).
+
+This fork is maintained by [Southern Ocean Exploration](https://www.southernoceanexploration.com). Our changes (listed in [CHANGELOG.md](CHANGELOG.md)) are under the same GPL-3.0-or-later licence.
 
 Built for underwater archaeology. Models courtesy of [WreckSploration](https://wrecksploration.au).

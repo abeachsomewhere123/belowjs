@@ -1,6 +1,6 @@
 {
   "name": "belowjs",
-  "version": "1.8.0",
+  "version": "1.9.1-soe.1",
   "description": "A modular Three.js library for creating immersive underwater/dive model viewers with VR support",
   "main": "dist/belowjs.js",
   "module": "dist/belowjs.js",
@@ -19,7 +19,8 @@
     "docs:serve": "python -m http.server 8000 --directory docs",
     "docs:examples": "node docs/copy-examples.js",
     "prepublishOnly": "npm run build && npm run lint",
-    "test": "echo 'Integration tests available via examples' && exit 0",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:ar-session-recovery": "node scripts/test-ar-session-recovery.mjs",
     "lint": "eslint src/ vite.config.js",
     "lint:fix": "eslint src/ vite.config.js --fix"
   },
@@ -36,12 +37,12 @@
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/patrick-morrison/belowjs.git"
+    "url": "git+https://github.com/abeachsomewhere123/belowjs.git"
   },
   "bugs": {
-    "url": "https://github.com/patrick-morrison/belowjs/issues"
+    "url": "https://github.com/abeachsomewhere123/belowjs/issues"
   },
-  "homepage": "https://github.com/patrick-morrison/belowjs#readme",
+  "homepage": "https://github.com/abeachsomewhere123/belowjs#readme",
   "files": [
     "dist/",
     "README.md",

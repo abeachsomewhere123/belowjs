@@ -7,12 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.1-soe.1] - 2026-12-14
+
+Southern Ocean Exploration fork, based on BelowJS 1.9.1. Not part of an upstream release.
+
 ### Added
 - Added `vr.passthroughOnSeabed` (experimental): on passthrough headsets, standing on the sand in VR shows the real room with the wreck at full scale around you, and rising off the sand returns to VR. Includes `vr.passthroughLandHeight`, `vr.passthroughLiftHeight`, `vr.passthroughEyeHeight`, `vr.seabedHeight`, the `vr-passthrough-change` event and `isVRPassthrough()`, `isVRPassthroughSession()` and `setSeabedHeight()` on `BelowViewer`.
 - Added `vr.surfaceDepth` (an Easter egg, off by default): with the seabed depth set, a VR viewer who swims all the way up breaks the surface, with open water, sky and a dive boat flying the blue and white dive flag (code flag A) on its shot line above the wreck. From below, the surface shows as a bright rippled ceiling with Snell's window. Includes `vr.surfaceBoat`, the `vr-surface-change` event and `setSurfaceDepth()` and `isAboveSurface()` on `BelowViewer`. VR only; tabletop AR is unaffected.
+
+## [1.9.1] - 2026-08-27
+
+### Fixed
+- AR hand slots now rebuild a retained mesh when Quest reconnects that slot with the opposite handedness, preventing an intermittently twisted or inside-out-looking single hand while preserving translucent depth shading.
+- Desktop focus and resize recovery no longer render into or resize an active WebXR projection target, preventing Quest from invalidating the resumed session framebuffer and turning the headset view black.
+- AR now leaves headset doff/don suspension entirely to the WebXR runtime and offers an explicit `ENTER AR` restart only after a genuine session end.
+- AR now detects the Quest-specific failed-resume signature where a retained session briefly becomes visible before returning hidden with no inputs, then exits that stalled session to a one-tap `RECOVER AR` state.
+- AR now also retires sessions that remain hidden or stop producing XR frames, and mirrors Three.js VR mode by keeping a single native `offerSession()` re-entry path available after a session ends.
+
+## [1.9.0] - 2026-08-27
+
+### Added
 - Added `camera.setMaxDistance(n)` for adjusting the desktop orbit zoom-out limit from the console.
 - Added `loadAncestors` and `ktxWorkerLimit` tileset options for explicit refinement continuity and texture-transcoding control.
 - Added single-tab Quest route capture and replay tooling so real headset paths can be benchmarked without storing model data in the repository.
+- Added measurement scale calibration: right-click or long-press a completed measurement, enter the known distance or scale multiplier, and BelowJS rescales the model around its original origin while preserving the current view. On small screens this opens in a compact, keyboard-safe modal.
+- Added deliberate VR endpoint deletion with close-proximity trigger holds, radial progress, cancellation tolerance, and haptic confirmation.
+- Added `measurement-changed` and `model-scale-calibrated` viewer events so integrations can respond immediately to point deletion and model rescaling.
 
 ### Changed
 - Increased the default desktop orbit max distance from 100 to 150.
@@ -20,9 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced the renderer scheduler with the active WebXR session so queued tile work follows the headset animation frame.
 - Standalone VR now uses two KTX2 transcoder workers to reduce streaming bursts; PCVR keeps four workers for faster loading on more capable hardware.
 - `PerfMonitor` tileset telemetry now includes queued and cached tile counts plus the active per-frame processing limit.
+- Measurement scale calibration is enabled by default and can be disabled with `enableMeasurementScaleCalibration: false`; the model comparison example opts out.
 
 ### Fixed
 - Removed the old implicit tileset depth cap that could leave deeply nested model sections missing.
+- VR measurement deletion progress now runs on the active WebXR animation loop, so the ring fills smoothly and deletion completes reliably in-headset.
 
 ## [1.8.0] - 2026-07-17
 
