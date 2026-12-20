@@ -53,12 +53,41 @@ export class ARCore {
     this.failedResumeWindowMs = 2500;
     this.failedResumeMinHiddenMs = 1000;
     this.failedResumeValidationMs = 500;
+    // How long a session may stay hidden (headset off, system menu) or stop
+    // drawing frames before it is ended so the AR button can start a fresh
+    // one. 0 keeps the session however long it lasts. See configureRecovery().
     this.longHiddenRecoveryMs = 12000;
     this.frameStallRecoveryMs = 12000;
+    this.endFailedResumes = true;
     this.frameStallValidationMs = 1000;
     this.frameStallPollMs = 1000;
     this.sessionRequestTimeoutMs = 12000;
     this.isDisposed = false;
+  }
+
+  /**
+   * Tune when a stalled AR session is ended (ar.settings in the viewer config).
+   *
+   * hiddenSessionTimeoutMs  end a session that stays hidden this long with no
+   *                         controllers or hands (default 12000, 0 = never)
+   * frameStallTimeoutMs     end a visible session that has drawn no frames
+   *                         this long (default 12000, 0 = never)
+   * endFailedResume         end a session that wakes for a moment and goes
+   *                         hidden again with no inputs (default true)
+   *
+   * A headset passed between people goes hidden each time it comes off; a
+   * longer hidden timeout and endFailedResume: false keep the session (and the
+   * placed model) through the hand-over.
+   */
+  configureRecovery(settings = {}) {
+    const ms = (value, fallback) => (
+      Number.isFinite(value) && value >= 0 ? value : fallback
+    );
+    this.longHiddenRecoveryMs = ms(settings.hiddenSessionTimeoutMs, this.longHiddenRecoveryMs);
+    this.frameStallRecoveryMs = ms(settings.frameStallTimeoutMs, this.frameStallRecoveryMs);
+    if (typeof settings.endFailedResume === 'boolean') {
+      this.endFailedResumes = settings.endFailedResume;
+    }
   }
 
   init() {
@@ -394,6 +423,8 @@ export class ARCore {
         : 0;
       this.sessionHiddenAt = 0;
       this.sessionResumedAt = now;
+      // The runtime draws no frames while hidden; start the stall clock again.
+      this.lastSessionFrameAt = now;
       this.sessionVisibilityState = 'visible';
       this.isARPresenting = true;
       this.onSessionResume?.(session);
@@ -414,7 +445,7 @@ export class ARCore {
       && this.lastHiddenDurationMs >= this.failedResumeMinHiddenMs
       && this.sessionResumedAt > 0
       && now - this.sessionResumedAt <= this.failedResumeWindowMs;
-    if (failedResumeCandidate) {
+    if (failedResumeCandidate && this.endFailedResumes) {
       this.scheduleFailedResumeRecovery(session);
     }
     this.scheduleLongHiddenRecovery(session);
@@ -437,7 +468,7 @@ export class ARCore {
   }
 
   scheduleLongHiddenRecovery(session) {
-    if (this.longHiddenRecoveryTimer) return;
+    if (this.longHiddenRecoveryTimer || !this.longHiddenRecoveryMs) return;
     this.longHiddenRecoveryTimer = setTimeout(() => {
       this.longHiddenRecoveryTimer = null;
       this.endStalledSession(
@@ -463,6 +494,10 @@ export class ARCore {
       if (
         this.isDisposed
         || session !== this.activeSession
+        || !this.frameStallRecoveryMs
+        // No frames while hidden is normal (headset off): the hidden timeout
+        // covers that, so only a visible session can stall.
+        || session.visibilityState === 'hidden'
         || Date.now() - this.lastSessionFrameAt < this.frameStallRecoveryMs
         || this.sessionFrameValidationTimer
       ) {

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.1-soe.2] - 2026-12-20
+
+Southern Ocean Exploration fork. Not part of an upstream release.
+
+### Added
+- Added `ar.settings.hiddenSessionTimeoutMs`, `ar.settings.frameStallTimeoutMs` and `ar.settings.endFailedResume` to tune when a hidden or stalled AR session is ended, so a headset can be passed between people without leaving AR. The defaults are unchanged.
+
+### Fixed
+- AR no longer counts the time a session is hidden (headset off) as a frame stall, which ended the session about 12 seconds after the headset came off even with controllers connected.
+
 ## [1.9.1-soe.1] - 2026-12-14
 
 Southern Ocean Exploration fork, based on BelowJS 1.9.1. Not part of an upstream release.

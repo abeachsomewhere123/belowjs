@@ -26,6 +26,7 @@ export class ARManager extends EventSystem {
     this.options = options;
 
     this.arCore = new ARCore(renderer, camera, scene, container);
+    this.arCore.configureRecovery(this.config);
     this.handTracking = this.config.enableHandTracking ? new ARHandTracking(renderer, options) : null;
 
     this.modelGroup = new THREE.Group();

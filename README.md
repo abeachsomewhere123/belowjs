@@ -298,6 +298,27 @@ new ModelViewer('#container', {
 
 The surface sits `surfaceDepth` above the sand round the edge of the scan, so the model should be at real scale with the sand roughly level. It can also be turned on later with `belowViewer.setSurfaceDepth(47)`. The viewer fires `vr-surface-change` with `{ above }` as you cross it, and `belowViewer.isAboveSurface()` reports the current state. It only appears in VR: desktop, mobile and tabletop AR are unchanged, and a page's own fog and backdrop are left as they are.
 
+### Passing an AR Headset Around
+By default an AR session that stays hidden for 12 seconds (the headset taken off, or the system menu open) is ended, so a stuck session can't leave the page unusable. When one headset is shared, that ends the session at every hand-over. These `ar.settings` keep it:
+
+```javascript
+new ModelViewer('#container', {
+  models: { /* ... */ },
+  enableAR: true,
+  viewerConfig: {
+    ar: {
+      settings: {
+        hiddenSessionTimeoutMs: 180000, // keep a hidden session 3 minutes (0 = always)
+        endFailedResume: false,         // don't end a session that wakes only for a moment
+        frameStallTimeoutMs: 12000      // a visible session with no frames is still ended
+      }
+    }
+  }
+});
+```
+
+No frames while the headset is off is normal and never counts as a stall. VR sessions are not ended by BelowJS at all; the headset itself may end either kind when it goes to sleep.
+
 ### 3D Tiles (Experimental)
 BelowJS can stream 3D Tiles datasets for large environments. Tilesets still require a `tileset.json` root plus streamed tile content hosted alongside it. Point a model at the `tileset.json` and set `type: 'tileset'`:
 
